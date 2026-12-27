@@ -1,0 +1,14 @@
+/build*/
+/tmp/
+/managed_components/
+/sdkconfig
+/sdkconfig.old
+*.private.bin*
+__pycache__/
+*.pyc
+.env
+.venv/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

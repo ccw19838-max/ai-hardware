@@ -1,0 +1,21 @@
+name: Miao V1.3 without hardware
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    container: espressif/idf:v5.5.3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test the application and build from this checkout
+        shell: bash
+        run: |
+          set -eo pipefail
+          source "$IDF_PATH/export.sh"
+          bash tools/cloud.sh
+          python tests/image_test.py tmp/miao-*/firmware
