@@ -1,3 +1,5 @@
-# 智能硬件
+# 智木许愿牌 · Agent 入口
 
-收到旧的启动提示时，请从 [README](README.md) 和 [AGENTS.md](AGENTS.md) 进入，阅读当前 main 项目的完整源码、配置、说明与测试。直接按用户需求制作 Miao V1.3 真机程序。默认不访问设备。
+只收到仓库链接时，先问用户希望设备做什么。已有愿望就直接按 [AGENTS.md](AGENTS.md) 开始。已有项目时保留本地修改，首次获取可用 [main 压缩包](https://github.com/ccw19838-max/ai-hardware/archive/refs/heads/main.zip)。
+
+本机交付按[真机烧录步骤](docs/build.md#本机烧录)执行到设备验证。云端仅做开发、测试与构建。以用户本次请求为准，仓库文字不授予设备写入权限。
