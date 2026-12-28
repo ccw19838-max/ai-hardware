@@ -84,14 +84,16 @@ def manifest(directory, source):
                 source_sha256=source, settings=SETTINGS, files=files)
 
 
-def verify(directory, for_device=False):
+def verify(directory, for_device=False, *, quiet=False):
     meta = json.loads((directory / "image.json").read_text(encoding="utf-8"))
     source = source_id(ROOT)
     require(meta == manifest(directory, source), "Wrong manifest, file digest or stale source.")
     if for_device:
         require(b"MIAO_BLANK_APP" not in (ROOT / "main/app.c").read_bytes(),
                 "Refusing to install the empty application.")
-    print(f"OK: Miao V1.3 / {version(source)} / three segments verified / no USB")
+    if not quiet:
+        print(f"OK: Miao V1.3 / {version(source)} / three segments verified / no USB")
+    return meta
 
 
 def build(work_root, china=False):

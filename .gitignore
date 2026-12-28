@@ -3,12 +3,16 @@
 !/docs/*.md
 /build*/
 /tmp/
+/.miao-history/
+/.tools/
 /managed_components/
 /sdkconfig
 /sdkconfig.old
 /firmware/
 /backups/
 *.private.bin*
+*.bin
+*.elf
 *.log
 __pycache__/
 *.pyc

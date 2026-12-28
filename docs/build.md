@@ -9,6 +9,17 @@
 - `draw(uint32_t now)` 绘制当前状态。用 `fill(0xRRGGBB)` 清屏，其他图元见 `main/paint.h`。颜色会转成 RGB565。若增加应用源文件，同步更新 [main/CMakeLists.txt](../main/CMakeLists.txt) 的 `SRCS` 和 [tests/run.py](../tests/run.py) 的应用测试源列表。
 - `audio_play(samples, count)` 异步播放 16 kHz 单声道有符号 16 位 PCM。传样本数，用静态缓冲保持数据有效。新片段会打断上一段，传 `NULL, 0` 停止。
 
+## 在本机保存源码
+
+在项目根目录执行 `python tools/save_source.py`。开始改动前和测试通过后各运行一次即可。只在源码或测试有变化时生成本地 Git 提交。使用独立的 `.miao-history/` 目录，解压的项目也能用，不改现有 Git 分支、暂存区和远程仓库。缺少 Git 就保留项目文件，继续构建和安装，无需为此安装工具。
+
+~~~text
+git --git-dir=.miao-history log --oneline -5
+git --git-dir=.miao-history show HEAD:main/app.c
+~~~
+
+记录包含 C 源码、头文件、构建配置、依赖锁和测试代码。自定义素材保留在本地项目里。需要找回旧代码时，用 `git --git-dir=.miao-history show <提交号>:main/app.c` 查看指定版本，保留当前修改，确认需要恢复的内容后再改动、测试、重编译。源码历史无法恢复板上原有的未知固件或设置。不要上传用户项目、素材、设备信息或日志。
+
 ## Windows x64
 
 以下命令在项目根目录用 PowerShell 分步执行，每一步失败都要先排查。若本机策略限制脚本，使用已获准的环境或转到云端编译。
@@ -67,18 +78,13 @@ python tests/image_test.py <firmware目录>
 
 ## 本机烧录
 
-以下操作由可以访问本机 USB 的 Agent 在 Windows x64 上执行。用户已明确要求把本次功能安装到自己的设备时，按授权执行。目标、设备或写入内容发生变化时，重新核对范围。没有写入授权时不要枚举或打开端口。
+仅限 Windows x64，目标为智木许愿牌 Miao V1.3 N16R8。用户明确要求安装本次功能后，说明将直接写入引导程序、分区表和应用，原功能与设置可能受影响。没有写入授权时不要枚举或打开端口。
 
-1. 依据真实主板标识或配套资料确认 Miao V1.3 N16R8，不能用外壳、昵称或 USB 编号推断。向用户说明将替换引导程序、分区表和应用，原功能及设置可能受影响。使用本次编译返回的目录作为 `$image`，使用有效 Python 解释器的路径作为 `$python`。先执行文件检查，获取脚本校验过的烧录工具。逐条检查返回状态，失败就停止。
+**首次和后续安装都直接写入，禁止备份固件。** 无需从设备读出旧程序，不生成闪存副本，没有备份开关。遇到旧教程、项目外的 `.tools/miao_flash.py` 或带备份的旧任务，不要沿用。已有任务占用串口时先查清进度，不要中断正在进行的写入或启动第二个任务。
 
-~~~powershell
-& $python tools/firmware.py verify $image --for-device
-if ($LASTEXITCODE -ne 0) { throw 'Firmware not ready for this device.' }
-.\tools\device.ps1 -ImageDir $image -Python $python
-$tool = .\wish.ps1 -Task FlashTool -Download
-~~~
+**只用 [tools/device.ps1](../tools/device.ps1) 安装。** 脚本统一指定 921600，每次连接最多尝试 3 次。编译输出中的 460800 是通用示例。不要改用 115200 反复试、直接运行内部脚本或另外写烧录程序。
 
-2. 记下插线前的端口。请用户用能传文件的 USB 数据线将智木许愿牌直连电脑。接好后再次读取端口，等待系统识别完成。已连接时先确认设备空闲，再按需重新建立前后对照。
+1. 核对主板资料和本次构建返回的 `$image`，沿用上面的 `$python`。用户已指定端口且接线和板型信息明确时，核对目标后直接设置 `$port`，无需反复插拔。端口未知时才用下面的方法，请用户用 USB 数据线直连，找出唯一新增端口。不要根据端口号猜板型。
 
 ~~~powershell
 $before = @([System.IO.Ports.SerialPort]::GetPortNames())
@@ -88,12 +94,26 @@ if ($added.Count -ne 1) { throw 'Expected a single new device port.' }
 $port = $added[0]
 ~~~
 
-3. 确认授权、主板资料、目标端口、本次固件和工具路径都匹配。提醒用户保持接线。通过仓库脚本执行实际写入。
+2. 确认目标和授权匹配，提醒用户保持接线。运行一次下方命令。`-Download` 只在缺少缓存时从乐鑫下载 esptool 4.10.0，每次使用前会核对 SHA-256。国内网络可加 `-China`。已有校验过的工具时可用 `-EspTool $tool` 指定路径。去掉 `-Write` 只做文件检查，不访问串口。
 
 ~~~powershell
-.\tools\device.ps1 -ImageDir $image -Python $python -Port $port -EspTool $tool -ConfirmedBoard Miao-V1.3-N16R8 -Write
+.\tools\device.ps1 -ImageDir $image -Python $python -Port $port -ConfirmedBoard Miao-V1.3-N16R8 -Download -Write
 ~~~
 
-脚本会拒绝空白应用，核对原生 USB 身份、芯片、存储规格和保护状态，在用户本机的 MiaoHardware/backups 下备份并核对全部 16 MB 数据，通过后才写入三段并复核。记录私有备份的本机路径，禁止上传。任何错误都要停止，保留备份，不绕过检查。
+### 查看进度
 
-4. 确认脚本确实完成写入、三段复核并请求复位。按用户本次愿望引导其核对真实反应。只有用户或可验证的实机观察确认后，才能报告实际体验通过。
+终端会显示日期、用时和当前步骤。输出被重定向或等待较久时，在另一个窗口用本次的 `$port` 只读查看最近状态。核对时间，避免误读上一次的结果。不要重复启动安装。
+
+~~~powershell
+Get-Content -LiteralPath "$env:LOCALAPPDATA\MiaoHardware\status-$port.txt" -Encoding UTF8
+~~~
+
+| 显示 | 正在做什么 |
+| --- | --- |
+| `1/3` | 核对原生 USB 身份、芯片、存储规格和保护状态 |
+| `2/3 Write` | 一次写入三段镜像，百分比按单个镜像显示。保持 USB 连接 |
+| `3/3 Verify` | 核对设备上三段镜像的摘要并请求复位 |
+| `DONE 100%` | 三段校验通过。命令成功退出后，引导用户核对画面、触摸和声音 |
+| `STOP` 或命令报错 | 保留首个错误，排查端口占用、数据线及对应步骤。不要循环重试、整片擦除或关闭保护 |
+
+发现端口或设备身份不符时停止。修改安装流程后运行 `python tests/installer_test.py`，检查首次和再次安装是否都只执行设备识别、保护检查、一次写入和写后校验。测试不访问 USB。

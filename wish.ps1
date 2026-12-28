@@ -60,13 +60,24 @@ function Find-MiaoProfile {
 }
 
 if ($Task -eq 'FlashTool') {
-    $archive = Get-MiaoTool 'esptool/releases/download/v4.10.0/esptool-v4.10.0-windows-amd64.zip' 'a63f65f1bf87543165e19c9fded5f1d6ffbe08a65a1c4decfe194d83ab7ea472'
-    $destination = Join-Path $Cache ('tool-' + [guid]::NewGuid().ToString('N').Substring(0,8))
-    Add-Type -AssemblyName System.IO.Compression.FileSystem
-    [IO.Compression.ZipFile]::ExtractToDirectory($archive, $destination)
-    $files = @(Get-ChildItem -LiteralPath $destination -Recurse -Filter 'esptool.exe' -File)
-    if ($files.Count -ne 1) { throw 'Unexpected tool archive layout.' }
-    $files[0].FullName
+    $destination = Join-Path $Cache 'esptool-4.10.0'
+    $exe = Join-Path $destination 'esptool.exe'
+    $expected = '1b914336f5ef6e31ec9eaedb8c3b94db62c288551f145e60a05a06f7c81f1882'
+    if (!(Test-Path -LiteralPath $exe -PathType Leaf)) {
+        $archive = Get-MiaoTool 'esptool/releases/download/v4.10.0/esptool-v4.10.0-windows-amd64.zip' 'a63f65f1bf87543165e19c9fded5f1d6ffbe08a65a1c4decfe194d83ab7ea472'
+        $dir = [IO.Directory]::CreateDirectory($destination)
+        $part = Join-Path $dir.FullName ([guid]::NewGuid().ToString('N') + '.part')
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $zip = [IO.Compression.ZipFile]::OpenRead($archive)
+        try {
+            $entry = $zip.GetEntry('esptool-windows-amd64/esptool.exe')
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $part)
+        } finally { $zip.Dispose() }
+        if ((Get-FileHash -LiteralPath $part -Algorithm SHA256).Hash -ne $expected) { throw 'Invalid esptool download.' }
+        Move-Item -LiteralPath $part -Destination $exe
+    }
+    if ((Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -ne $expected) { throw 'Invalid cached esptool.' }
+    (Resolve-Path -LiteralPath $exe).Path
     return
 }
 
