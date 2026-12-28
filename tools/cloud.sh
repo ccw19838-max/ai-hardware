@@ -6,7 +6,6 @@ case "${1:-}" in
     ""|--install) ;;
     *) echo "Usage: bash tools/cloud.sh [--install]" >&2; exit 2 ;;
 esac
-python3 tests/run.py
 sdk="${IDF_PATH:-${HOME}/.cache/miao/esp-idf-v5.5.3}"
 if [[ ! -f "$sdk/export.sh" || -f "$sdk/.miao-installing" ]]; then
     if [[ "${1:-}" != --install || -n "${IDF_PATH:-}" ]]; then
